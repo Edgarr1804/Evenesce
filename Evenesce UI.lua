@@ -1,7 +1,7 @@
 --[[
     EVENESCE LOADER
-    Target Lib : https://raw.githubusercontent.com/Edgarr1804/Evenesce/main/Evenesce%20UI.lua
-    Structure  :
+    Library URL : https://raw.githubusercontent.com/Edgarr1804/Evenesce/refs/heads/main/Evenesce%20UI.lua
+    Structure   :
       - Tab Home : 4-Card Bento Dashboard (Profile, Game, This Server, Friends Online)
       - Tab Misc > Voice Bypasser > Execute : Dedicated Floating VC Bypasser UI
     Pure Lua 5.1 • No Emoji
@@ -655,9 +655,9 @@ local function openVoiceBypasserUI()
 end
 
 ---------------------------------------------------------------------
--- LOAD EVENESCE UI LIBRARY DARI REPO Edgarr1804/Evenesce (Evenesce UI.lua)
+-- LOAD EVENESCE UI LIBRARY DARI REPO Edgarr1804/Evenesce
 ---------------------------------------------------------------------
-local LIB_URL = "https://raw.githubusercontent.com/Edgarr1804/Evenesce/main/Evenesce%20UI.lua"
+local LIB_URL = "https://raw.githubusercontent.com/Edgarr1804/Evenesce/refs/heads/main/Evenesce%20UI.lua"
 local okHttp, rawLib = pcall(function()
 	return game:HttpGet(LIB_URL)
 end)
