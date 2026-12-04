@@ -1480,95 +1480,204 @@ function EvenesceLib:CreateWindow(options, subOpt)
 			end
 			targetObj.addSlider = targetObj.AddSlider
 
-			function targetObj:AddDropdown(txt, items, defaultItem, cb)
+			function targetObj:AddDropdown(titleOrOpts, values, default, callback, isMulti)
 				itemOrder = itemOrder + 1
-				local list = type(items) == "table" and items or {}
-				if type(defaultItem) == "function" then
-					cb = defaultItem
-					defaultItem = list[1]
-				end
-				local selected = defaultItem or list[1] or "Select"
-				local open = false
-
-				local wrap = Instance.new("Frame")
-				wrap.Size = UDim2.new(1, 0, 0, 38)
-				wrap.BackgroundColor3 = THEME.ControlBg
-				wrap.BackgroundTransparency = 0.1
-				wrap.BorderSizePixel = 0
-				wrap.ClipsDescendants = true
-				wrap.LayoutOrder = itemOrder
-				wrap.ZIndex = 14
-				wrap.Parent = parentFrame
-				addCorner(wrap, 12)
-				addStroke(wrap, 0.88, 1)
-
-				local topBtn = Instance.new("TextButton")
-				topBtn.Size = UDim2.new(1, 0, 0, 38)
-				topBtn.BackgroundTransparency = 1
-				topBtn.Text = ""
-				topBtn.ZIndex = 15
-				topBtn.Parent = wrap
-
-				local lbl = Instance.new("TextLabel")
-				lbl.Text = tostring(txt or "Dropdown")
-				lbl.Font = Enum.Font.GothamMedium
-				lbl.TextSize = 13
-				lbl.TextColor3 = THEME.TextPrimary
-				lbl.BackgroundTransparency = 1
-				lbl.Position = UDim2.new(0, 14, 0, 0)
-				lbl.Size = UDim2.new(0.55, 0, 1, 0)
-				lbl.TextXAlignment = Enum.TextXAlignment.Left
-				lbl.ZIndex = 16
-				lbl.Parent = topBtn
-
-				local curLbl = Instance.new("TextLabel")
-				curLbl.Text = tostring(selected) .. "  v"
-				curLbl.Font = Enum.Font.GothamBold
-				curLbl.TextSize = 12
-				curLbl.TextColor3 = THEME.Accent
-				curLbl.BackgroundTransparency = 1
-				curLbl.Position = UDim2.new(0.55, 0, 0, 0)
-				curLbl.Size = UDim2.new(0.45, -14, 1, 0)
-				curLbl.TextXAlignment = Enum.TextXAlignment.Right
-				curLbl.ZIndex = 16
-				curLbl.Parent = topBtn
-
-				local optHolder = Instance.new("Frame")
-				optHolder.Position = UDim2.new(0, 8, 0, 40)
-				optHolder.Size = UDim2.new(1, -16, 0, #list * 30)
-				optHolder.BackgroundTransparency = 1
-				optHolder.ZIndex = 15
-				optHolder.Parent = wrap
-				local oLay = Instance.new("UIListLayout")
-				oLay.Padding = UDim.new(0, 4)
-				oLay.Parent = optHolder
-
-				for _, optVal in ipairs(list) do
-					local oBtn = Instance.new("TextButton")
-					oBtn.Size = UDim2.new(1, 0, 0, 26)
-					oBtn.BackgroundColor3 = THEME.HeaderBg
-					oBtn.BorderSizePixel = 0
-					oBtn.Text = tostring(optVal)
-					oBtn.Font = Enum.Font.Gotham
-					oBtn.TextSize = 12
-					oBtn.TextColor3 = THEME.TextPrimary
-					oBtn.ZIndex = 16
-					oBtn.Parent = optHolder
-					addCorner(oBtn, 8)
-					oBtn.MouseButton1Click:Connect(function()
-						selected = optVal
-						curLbl.Text = tostring(selected) .. "  v"
-						open = false
-						tween(wrap, 0.2, { Size = UDim2.new(1, 0, 0, 38) })
-						if type(cb) == "function" then task.spawn(cb, selected) end
-					end)
+				if type(default) == "function" and callback == nil then
+					callback = default
+					default = nil
 				end
 
-				topBtn.MouseButton1Click:Connect(function()
-					open = not open
-					tween(wrap, 0.22, { Size = UDim2.new(1, 0, 0, open and (46 + #list * 30) or 38) })
+				local opts = type(titleOrOpts) == "table" and titleOrOpts or {
+					Title = titleOrOpts,
+					Values = values,
+					Default = default,
+					Callback = callback,
+					Multi = isMulti,
+				}
+
+				local dropTitle = tostring(opts.Title or opts.Name or "Dropdown")
+				local items = opts.Values or opts.Options or opts.List or {}
+				local multi = opts.Multi == true
+				local cb = opts.Callback or function() end
+
+				local isOpen = false
+				local selectedSingle = not multi and (opts.Default or items[1]) or nil
+				local selectedMap = {}
+
+				if multi and type(opts.Default) == "table" then
+					for k, v in pairs(opts.Default) do
+						if type(k) == "number" then
+							selectedMap[v] = true
+						elseif v == true then
+							selectedMap[k] = true
+						end
+					end
+				end
+
+				local holder = Instance.new("Frame")
+				holder.Size = UDim2.new(1, 0, 0, 36)
+				holder.BackgroundColor3 = THEME.ControlBg
+				holder.BackgroundTransparency = 0.25
+				holder.BorderSizePixel = 0
+				holder.ClipsDescendants = true
+				holder.LayoutOrder = itemOrder
+				holder.ZIndex = 14
+				holder.Parent = parentFrame
+				addCorner(holder, 10)
+				addStroke(holder, 0.88, 1)
+
+				local headerBtn = Instance.new("TextButton")
+				headerBtn.Size = UDim2.new(1, 0, 0, 36)
+				headerBtn.BackgroundTransparency = 1
+				headerBtn.Text = ""
+				headerBtn.ZIndex = 15
+				headerBtn.Parent = holder
+
+				local leftLabel = Instance.new("TextLabel")
+				leftLabel.Position = UDim2.new(0, 12, 0, 0)
+				leftLabel.Size = UDim2.new(0.55, 0, 1, 0)
+				leftLabel.BackgroundTransparency = 1
+				leftLabel.Text = dropTitle
+				leftLabel.Font = Enum.Font.GothamMedium
+				leftLabel.TextSize = 12
+				leftLabel.TextColor3 = THEME.TextPrimary
+				leftLabel.TextXAlignment = Enum.TextXAlignment.Left
+				leftLabel.ZIndex = 16
+				leftLabel.Parent = headerBtn
+
+				local rightLabel = Instance.new("TextLabel")
+				rightLabel.AnchorPoint = Vector2.new(1, 0)
+				rightLabel.Position = UDim2.new(1, -12, 0, 0)
+				rightLabel.Size = UDim2.new(0.45, 0, 1, 0)
+				rightLabel.BackgroundTransparency = 1
+				rightLabel.Font = Enum.Font.GothamBold
+				rightLabel.TextSize = 12
+				rightLabel.TextColor3 = THEME.Accent
+				rightLabel.TextXAlignment = Enum.TextXAlignment.Right
+				rightLabel.ZIndex = 16
+				rightLabel.Parent = headerBtn
+
+				local listFrame = Instance.new("Frame")
+				listFrame.Position = UDim2.new(0, 8, 0, 38)
+				listFrame.Size = UDim2.new(1, -16, 0, 0)
+				listFrame.BackgroundTransparency = 1
+				listFrame.ZIndex = 15
+				listFrame.Parent = holder
+
+				local listLayout = Instance.new("UIListLayout")
+				listLayout.Padding = UDim.new(0, 4)
+				listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+				listLayout.Parent = listFrame
+
+				local itemButtons = {}
+
+				local function getSummaryText()
+					local arrow = isOpen and " ^" or " v"
+					if not multi then
+						return tostring(selectedSingle or "None") .. arrow
+					end
+					local active = {}
+					for _, v in ipairs(items) do
+						if selectedMap[v] then
+							table.insert(active, tostring(v))
+						end
+					end
+					if #active == 0 then
+						return "None" .. arrow
+					elseif #active == 1 then
+						return active[1] .. arrow
+					else
+						return tostring(#active) .. " selected" .. arrow
+					end
+				end
+
+				local function refreshVisuals()
+					rightLabel.Text = getSummaryText()
+					for optVal, btn in pairs(itemButtons) do
+						local active = multi and (selectedMap[optVal] == true) or (selectedSingle == optVal)
+						btn.BackgroundColor3 = active and THEME.AccentDim or Color3.fromRGB(24, 27, 32)
+						btn.TextColor3 = active and THEME.Accent or THEME.TextPrimary
+						btn.Font = active and Enum.Font.GothamBold or Enum.Font.Gotham
+					end
+				end
+
+				local function setOpen(state)
+					isOpen = state
+					local contentH = isOpen and (44 + (#items * 30) + (math.max(0, #items - 1) * 4)) or 36
+					tween(holder, 0.2, { Size = UDim2.new(1, 0, 0, contentH) })
+					rightLabel.Text = getSummaryText()
+				end
+
+				local function rebuildOptions(newItems)
+					items = newItems or {}
+					for _, btn in pairs(itemButtons) do
+						btn:Destroy()
+					end
+					table.clear(itemButtons)
+
+					for i, optVal in ipairs(items) do
+						local btn = Instance.new("TextButton")
+						btn.LayoutOrder = i
+						btn.Size = UDim2.new(1, 0, 0, 26)
+						btn.BackgroundColor3 = Color3.fromRGB(24, 27, 32)
+						btn.BorderSizePixel = 0
+						btn.Text = tostring(optVal)
+						btn.Font = Enum.Font.Gotham
+						btn.TextSize = 11
+						btn.TextColor3 = THEME.TextPrimary
+						btn.AutoButtonColor = false
+						btn.ZIndex = 16
+						btn.Parent = listFrame
+						addCorner(btn, 7)
+
+						btn.MouseButton1Click:Connect(function()
+							if multi then
+								selectedMap[optVal] = not selectedMap[optVal] or nil
+								refreshVisuals()
+								local copy = {}
+								for k, v in pairs(selectedMap) do copy[k] = v end
+								task.spawn(cb, copy)
+							else
+								selectedSingle = optVal
+								refreshVisuals()
+								setOpen(false)
+								task.spawn(cb, selectedSingle)
+							end
+						end)
+
+						itemButtons[optVal] = btn
+					end
+
+					refreshVisuals()
+					if isOpen then setOpen(true) end
+				end
+
+				headerBtn.MouseButton1Click:Connect(function()
+					setOpen(not isOpen)
 				end)
-				return { Set = function(_, v) selected = v; curLbl.Text = tostring(v) .. "  v" end }
+
+				rebuildOptions(items)
+
+				return {
+					SetValues = function(_, newList)
+						rebuildOptions(newList)
+					end,
+					SetValue = function(_, val)
+						if multi and type(val) == "table" then
+							table.clear(selectedMap)
+							for k, v in pairs(val) do
+								if type(k) == "number" then selectedMap[v] = true
+								elseif v == true then selectedMap[k] = true end
+							end
+						else
+							selectedSingle = val
+						end
+						refreshVisuals()
+					end,
+					Set = function(selfRef, val)
+						selfRef:SetValue(val)
+					end,
+				}
 			end
 			targetObj.addDropdown = targetObj.AddDropdown
 
